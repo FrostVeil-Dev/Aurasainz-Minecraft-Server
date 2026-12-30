@@ -1,0 +1,6 @@
+{
+  "name": "AURASIANZ — Premium Minecraft SMP",
+  "description": "Enter Aurasianz, a premium Minecraft Java Edition survival server featuring custom economy, ranks, enchanting, land protection, events, and a welcoming community.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
