@@ -317,3 +317,96 @@ export function isSafeHttpUrl(url: string | null | undefined): boolean {
     return false;
   }
 }
+
+export const SUGGESTION_CATEGORIES = [
+  'gameplay',
+  'economy',
+  'events',
+  'ranks',
+  'other',
+] as const;
+
+export type SuggestionCategory = (typeof SUGGESTION_CATEGORIES)[number];
+
+export const SUGGESTION_LIMITS = {
+  titleMin: 4,
+  titleMax: 100,
+  descriptionMin: 10,
+  descriptionMax: 1200,
+  authorNameMin: 2,
+  authorNameMax: 32,
+} as const;
+
+export interface SuggestionDraftInput {
+  title: string;
+  description: string;
+  category: string;
+  authorName: string;
+}
+
+export interface SuggestionDraftValidation {
+  valid: boolean;
+  sanitized: {
+    title: string;
+    description: string;
+    category: SuggestionCategory;
+    authorName: string;
+  };
+  errors: {
+    title?: string;
+    description?: string;
+    category?: string;
+    authorName?: string;
+  };
+}
+
+/**
+ * Validate and trim a suggestion submission against firebase-blueprint.json bounds.
+ */
+export function validateSuggestionDraft(
+  input: SuggestionDraftInput,
+): SuggestionDraftValidation {
+  const title = input.title.trim();
+  const description = input.description.trim();
+  const authorName = input.authorName.trim();
+  const rawCategory = input.category.trim().toLowerCase();
+
+  const errors: SuggestionDraftValidation['errors'] = {};
+
+  if (title.length < SUGGESTION_LIMITS.titleMin) {
+    errors.title = `Title must be at least ${SUGGESTION_LIMITS.titleMin} characters.`;
+  } else if (title.length > SUGGESTION_LIMITS.titleMax) {
+    errors.title = `Title cannot exceed ${SUGGESTION_LIMITS.titleMax} characters.`;
+  }
+
+  if (description.length < SUGGESTION_LIMITS.descriptionMin) {
+    errors.description = `Describe your idea in at least ${SUGGESTION_LIMITS.descriptionMin} characters.`;
+  } else if (description.length > SUGGESTION_LIMITS.descriptionMax) {
+    errors.description = `Description cannot exceed ${SUGGESTION_LIMITS.descriptionMax} characters.`;
+  }
+
+  if (authorName.length < SUGGESTION_LIMITS.authorNameMin) {
+    errors.authorName = `Display name must be at least ${SUGGESTION_LIMITS.authorNameMin} characters.`;
+  } else if (authorName.length > SUGGESTION_LIMITS.authorNameMax) {
+    errors.authorName = `Display name cannot exceed ${SUGGESTION_LIMITS.authorNameMax} characters.`;
+  }
+
+  const isCategoryValid = (SUGGESTION_CATEGORIES as readonly string[]).includes(
+    rawCategory,
+  );
+  if (!isCategoryValid) {
+    errors.category = 'Select a valid suggestion category.';
+  }
+
+  return {
+    valid: Object.keys(errors).length === 0,
+    sanitized: {
+      title,
+      description,
+      category: isCategoryValid ? (rawCategory as SuggestionCategory) : 'gameplay',
+      authorName,
+    },
+    errors,
+  };
+}
+

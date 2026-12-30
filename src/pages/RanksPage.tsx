@@ -23,9 +23,8 @@ export function RanksPage({ selectedRankIds, onSelectRank, onNavigate }: RanksPa
               Define Your Standing
             </h1>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-[#9B9FB4]">
-              Six distinct identities spanning Member through Overlord. Every price
-              and perk quota below is a transparent placeholder ready to configure
-              before Aurasianz opens to the public.
+              Member is free when you join. Supporter tiers step up evenly by $5 from
+              VIP ($5) to Overlord ($25). Perk quotas remain configurable before launch.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <button

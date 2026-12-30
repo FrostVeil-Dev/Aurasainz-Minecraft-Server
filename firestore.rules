@@ -1,0 +1,121 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'imhenil07@gmail.com';
+    }
+
+    function isValidSuggestion(data) {
+      return data.keys().hasAll([
+          'title',
+          'description',
+          'category',
+          'authorUid',
+          'authorName',
+          'status',
+          'visibility',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title',
+          'description',
+          'category',
+          'authorUid',
+          'authorName',
+          'status',
+          'visibility',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 4 && data.title.size() <= 100 &&
+        data.description is string && data.description.size() >= 10 && data.description.size() <= 1200 &&
+        data.category in ['gameplay', 'economy', 'events', 'ranks', 'other'] &&
+        data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+        data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 32 &&
+        data.status in ['open', 'planned', 'completed', 'closed'] &&
+        data.visibility in ['public', 'hidden'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /suggestions/{suggestionId} {
+      // Public visitors may read visible published suggestions; owners and admins may read their own/hidden docs
+      allow get: if isValidId(suggestionId) && (
+        (existing().visibility == 'public' && existing().status in ['open', 'planned', 'completed']) ||
+        (isVerifiedUser() && existing().authorUid == request.auth.uid) ||
+        isAdmin()
+      );
+
+      // Rule-enforced list query constraint (never delegates filtering to client)
+      allow list: if (
+        (existing().visibility == 'public' && existing().status in ['open', 'planned', 'completed']) ||
+        (isVerifiedUser() && existing().authorUid == request.auth.uid) ||
+        isAdmin()
+      );
+
+      // Verified Google-signed-in users may create suggestions strictly bound to their own UID and server timestamps
+      allow create: if isVerifiedUser() &&
+        isValidId(suggestionId) &&
+        isValidSuggestion(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().status == 'open' &&
+        incoming().visibility == 'public' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      // Action-based update pattern wrapped in isValidSuggestion() with immutable owner/createdAt and terminal-state locking
+      allow update: if isVerifiedUser() &&
+        isValidId(suggestionId) &&
+        isValidSuggestion(incoming()) &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action 1: Owner edits text/category while suggestion is not closed
+          (
+            existing().authorUid == request.auth.uid &&
+            existing().status != 'closed' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'updatedAt'])
+          ) ||
+          // Action 2: Verified admin moderates status or visibility
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'visibility', 'updatedAt'])
+          )
+        );
+
+      // Owners may delete their own suggestion; verified admins may remove any suggestion
+      allow delete: if isVerifiedUser() &&
+        isValidId(suggestionId) && (
+          existing().authorUid == request.auth.uid ||
+          isAdmin()
+        );
+    }
+  }
+}

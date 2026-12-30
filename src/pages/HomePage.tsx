@@ -14,6 +14,7 @@ import { FeaturesSection } from '../components/FeaturesSection';
 import { ImageWithFallback } from '../components/ImageWithFallback';
 import { RankCard } from '../components/RankCard';
 import { StatsStrip } from '../components/StatsStrip';
+import { SuggestionBoxSection } from '../components/SuggestionBoxSection';
 import { useScrollReveal } from '../utils/useScrollReveal';
 
 interface HomePageProps {
@@ -214,8 +215,8 @@ export function HomePage({
                 Six Ranks, One Unified Realm
               </h2>
               <p className="mt-3 text-base text-[#9B9FB4]">
-                Explore the planned rank ladder from Member to Overlord. Final pricing
-                and perk limits remain configurable prior to launch.
+                Member is free on join, with supporter ranks stepping up by $5 from
+                VIP ($5) through Overlord ($25). Final perk quotas remain configurable.
               </p>
             </div>
             <button
@@ -328,12 +329,15 @@ export function HomePage({
                 ))}
               </div>
             </div>
-            <p className="mt-4 pt-3 border-t border-white/[0.06] text-xs text-[#9B9FB4]/80">
+            <p className="mt-4 border-t border-white/[0.06] pt-3 text-xs text-[#9B9FB4]/80">
               Preview entries shown until live announcements are published.
             </p>
           </div>
         </div>
       </section>
+
+      {/* COMMUNITY SUGGESTION BOX */}
+      <SuggestionBoxSection sectionId="home-suggestions" />
     </div>
   );
 }

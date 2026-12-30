@@ -62,9 +62,9 @@ export function StorePage({
             AURASIANZ Ranks Store
           </h1>
           <p className="mt-4 text-base leading-relaxed text-[#9B9FB4]">
-            Preview the upcoming supporter store layout. Pricing is intentionally left
-            as placeholders until final tiers and a secure checkout provider are
-            connected—no fake charges or simulated purchases happen here.
+            Browse supporter ranks starting at $5 with a $5 step between each tier
+            (VIP $5 through Overlord $25). Live payments will be processed only once
+            an external checkout provider is connected.
           </p>
         </div>
 

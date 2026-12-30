@@ -5,6 +5,7 @@ import { GENERATED_IMAGES, SERVER_CONFIG } from '../config/serverConfig';
 import { filterCommunityFeed } from '../utils/serverLogic';
 import { ImageWithFallback } from '../components/ImageWithFallback';
 import { SocialIcon } from '../components/Icons';
+import { SuggestionBoxSection } from '../components/SuggestionBoxSection';
 
 type CommunityFilter = 'all' | CommunityItemKind;
 
@@ -156,6 +157,10 @@ export function CommunityPage() {
             })}
           </div>
         )}
+      </div>
+
+      <div className="mt-16">
+        <SuggestionBoxSection sectionId="community-suggestions" />
       </div>
     </div>
   );

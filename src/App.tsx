@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check } from 'lucide-react';
 import {
+  SERVER_RANKS,
   SERVER_STATS_PLACEHOLDER,
   type PageId,
   type ServerRank,
@@ -53,7 +54,22 @@ function readStoredSelection(): StoreSelectionItem[] {
     const raw = window.localStorage.getItem(SELECTION_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    const hydrated: StoreSelectionItem[] = [];
+    for (const item of parsed) {
+      const rank = SERVER_RANKS.find((r) => r.id === item?.rankId && !r.isDefault);
+      if (rank && !hydrated.some((h) => h.rankId === rank.id)) {
+        hydrated.push({
+          rankId: rank.id,
+          name: rank.name,
+          accentHex: rank.accentHex,
+          priceLabel: rank.priceLabel,
+          priceNumeric: rank.priceNumeric,
+          billingLabel: rank.billingLabel,
+        });
+      }
+    }
+    return hydrated;
   } catch {
     return [];
   }

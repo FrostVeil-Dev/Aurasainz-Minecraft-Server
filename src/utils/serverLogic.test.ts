@@ -18,6 +18,7 @@ import {
   removeRankFromSelection,
   summarizeStoreSelection,
   validateMinecraftUsername,
+  validateSuggestionDraft,
 } from './serverLogic';
 
 test('filterFeatures returns all 10 features for "all" and narrows by category', () => {
@@ -55,7 +56,19 @@ test('validateMinecraftUsername enforces Java Edition naming rules', () => {
   assert.equal(valid.error, null);
 });
 
-test('store selection ignores default Member rank, prevents duplicates, and handles TBD pricing', () => {
+test('paid ranks start at $5 with a $5 gap between each tier', () => {
+  const paid = SERVER_RANKS.filter((r) => !r.isDefault);
+  assert.deepEqual(
+    paid.map((r) => r.priceNumeric),
+    [5, 10, 15, 20, 25],
+  );
+  assert.deepEqual(
+    paid.map((r) => r.priceLabel),
+    ['$5', '$10', '$15', '$20', '$25'],
+  );
+});
+
+test('store selection ignores default Member rank, prevents duplicates, and totals $5-stepped prices', () => {
   const member = SERVER_RANKS.find((r) => r.id === 'member')!;
   const vip = SERVER_RANKS.find((r) => r.id === 'vip')!;
   const emperor = SERVER_RANKS.find((r) => r.id === 'emperor')!;
@@ -72,8 +85,9 @@ test('store selection ignores default Member rank, prevents duplicates, and hand
 
   const summary = summarizeStoreSelection(cart);
   assert.equal(summary.count, 2);
-  assert.equal(summary.hasUnpricedItems, true);
-  assert.equal(summary.formattedTotal, 'Price TBD');
+  assert.equal(summary.hasUnpricedItems, false);
+  assert.equal(summary.knownSubtotal, 25);
+  assert.equal(summary.formattedTotal, '$25.00');
 
   cart = removeRankFromSelection(cart, vip.id);
   assert.equal(cart.length, 1);
@@ -106,4 +120,29 @@ test('isSafeHttpUrl accepts only http/https schemes', () => {
   assert.equal(isSafeHttpUrl('https://discord.gg/test'), true);
   assert.equal(isSafeHttpUrl('javascript:alert(1)'), false);
   assert.equal(isSafeHttpUrl(null), false);
+});
+
+test('validateSuggestionDraft enforces blueprint bounds and allowlisted categories', () => {
+  const bad = validateSuggestionDraft({
+    title: 'Hi',
+    description: 'short',
+    category: 'hack',
+    authorName: 'A',
+  });
+  assert.equal(bad.valid, false);
+  assert.ok(bad.errors.title);
+  assert.ok(bad.errors.description);
+  assert.ok(bad.errors.category);
+  assert.ok(bad.errors.authorName);
+
+  const good = validateSuggestionDraft({
+    title: '  Add Weekly Fishing Tournaments  ',
+    description: '  Host a Saturday fishing contest at spawn docks with crate key rewards.  ',
+    category: 'events',
+    authorName: '  Steve_Builder  ',
+  });
+  assert.equal(good.valid, true);
+  assert.equal(good.sanitized.title, 'Add Weekly Fishing Tournaments');
+  assert.equal(good.sanitized.category, 'events');
+  assert.equal(good.sanitized.authorName, 'Steve_Builder');
 });
